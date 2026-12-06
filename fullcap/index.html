@@ -337,6 +337,20 @@ function replay(rows,starting,cap,fee) {
   }
   return {balance,paid,used};
 }
+function windowStarts(p,n) {
+  const starts = [];
+  for (let i=0;i<p.weekly.length;i++) {
+    const first=p.weekly[i];
+    const date=new Date(first.startDate+'T00:00:00Z');
+    const starting=i===0?p.initialUSD:p.weekly[i-1].balanceRaw;
+    if (date.getUTCDay()!==1 || starting<=0) continue;
+    const last=p.weekly[Math.min(i+n,p.weekly.length)-1];
+    const friday=new Date(date.getTime()+((n-1)*7+4)*86400000).toISOString().slice(0,10);
+    const early=last.endDate<friday;
+    if (!early || (p.stopout.endedTest && last.stopout)) starts.push({i,starting,early});
+  }
+  return starts;
+}
 function updateCopyReplay() {
   if (!segment) return;
   const {rows,starting,p} = segment;
@@ -353,18 +367,9 @@ function updateCopyReplay() {
   if (span==='all') return;
   const n=Number(span), ends=[], weeks=p.weekly;
   let early=0;
-  for (let i=0;i<weeks.length;i++) {
-    const date=new Date(weeks[i].startDate+'T00:00:00Z');
-    if (date.getUTCDay()!==1) continue;
-    const sourceBalance=i===0?p.initialUSD:weeks[i-1].balanceRaw;
-    if (sourceBalance<=0) continue;
-    const block=weeks.slice(i,i+n), last=block[block.length-1];
-    const friday=new Date(date.getTime()+((n-1)*7+4)*86400000).toISOString().slice(0,10);
-    if (last.endDate<friday) {
-      if (!p.stopout.endedTest || !last.stopout) continue;
-      early++;
-    }
-    ends.push(replay(block,sourceBalance,cap,fee).balance);
+  for (const entry of windowStarts(p,n)) {
+    if (entry.early) early++;
+    ends.push(replay(weeks.slice(entry.i,entry.i+n),entry.starting,cap,fee).balance);
   }
   if (!ends.length) { rollup.textContent='这段记录没有可比较的完整起点。'; return; }
   ends.sort((a,b)=>a-b);
@@ -377,11 +382,12 @@ function updateCopyReplay() {
 }
 function drawHistory(p) {
   const weeks = p.weekly;
-  const all = span === 'all';
-  const length = all ? weeks.length : Number(span);
-  const take = Math.min(weeks.length, length);
-  fromWeek = all ? 0 : Math.min(fromWeek, weeks.length-take);
-  const rows = weeks.slice(fromWeek,fromWeek+take);
+  let choices = span === 'all' ? [] : windowStarts(p,Number(span));
+  if (!choices.length) span='all';
+  const all=span==='all', take=all ? weeks.length : Number(span);
+  if (all) fromWeek=0;
+  else if (!choices.some(entry=>entry.i===fromWeek)) fromWeek=choices[0].i;
+  const rows=weeks.slice(fromWeek,fromWeek+take);
   const starting = fromWeek === 0 ? p.initialUSD : weeks[fromWeek-1].balanceRaw;
   const raw = rows.reduce((n,w) => n+w.netRaw,0);
   const cost = rows.reduce((n,w) => n+w.estCommission,0);
@@ -393,20 +399,21 @@ function drawHistory(p) {
   body.innerHTML = '<div class="replay-controls"><label>回放区间 <select id="spanWeeks"></select></label><label id="startLabel">起始周 <select id="startWeek"></select></label></div>' +
     '<p class="period" id="sliceDates"></p><dl class="history-stats"><div><dt>期初账面余额</dt><dd id="startBalance"></dd></div><div><dt>区间净盈亏（估算佣金后）</dt><dd id="sliceNet"></dd></div><div><dt>区间收益率</dt><dd id="sliceRate"></dd></div></dl><button type="button" id="useHistory">用这段收益率做情景测算</button>' +
     '<p class="history-note">区间净盈亏按已实现成交统计，另扣每开仓手 7 美元的估算佣金，以期初原报表余额计算收益率。首末周按实际测试日期截取，回放不含跟单分成。</p>';
-  body.insertAdjacentHTML('beforeend','<div class="copy-replay"><h3>按我的本金跟这一段</h3><p id="replayResult"></p><p id="rollup"></p><p class="history-note">按期初本金比例固定复制每周已实现净盈亏，每 4 个记录周对超过上次结算后高点的利润收取分成，剩余不足 4 周暂不结算。测算使用上方本金与分成，独立于假设收益率。阶梯手数、周内浮亏和跟单户实际强平点可能不同。</p></div>');
+  body.insertAdjacentHTML('beforeend','<div class="copy-replay"><h3>按我的本金跟这一段</h3><p id="replayResult"></p><p id="rollup"></p><p class="history-note">按期初本金比例固定复制每周已实现净盈亏，每 4 个记录周对超过上次结算后高点的利润收取分成，剩余不足 4 周暂不结算。可在<a href="#cap">本金与分成</a>处调整参数，假设收益率不影响历史回放。原账户可能在所选起点前已建仓。重新开仓、按档位取整或跟单户实际强平都会影响结果。</p></div>');
   updateCopyReplay();
   for (const [value,label] of [['all','整段实测'],['4','4 周'],['8','8 周'],['12','12 周']]) {
-    if (value === 'all' || Number(value) <= weeks.length) $('spanWeeks').add(new Option(label,value));
+    if (value === 'all' || (Number(value) <= weeks.length && windowStarts(p,Number(value)).length)) $('spanWeeks').add(new Option(label,value));
   }
   $('spanWeeks').value = span;
   $('startLabel').hidden = all;
   if (!all) {
-    for (let i=0;i<=weeks.length-take;i++) $('startWeek').add(new Option(weeks[i].startDate,String(i)));
+    for (const entry of choices) $('startWeek').add(new Option(weeks[entry.i].startDate+(entry.early?'（强平截断）':''),String(entry.i)));
     $('startWeek').value = String(fromWeek);
   }
   $('spanWeeks').onchange = e => { span=e.target.value; fromWeek=0; drawHistory(p); sync(); };
   $('startWeek').onchange = e => { fromWeek=Number(e.target.value); drawHistory(p); sync(); };
-  $('sliceDates').textContent = rows[0].startDate+' 至 '+end.endDate;
+  const cut = !all && choices.some(entry=>entry.i===fromWeek && entry.early);
+  $('sliceDates').textContent = rows[0].startDate+' 至 '+end.endDate+(cut?' · 因强平提前截止，实际覆盖 '+rows.length+' 个记录周':'');
   $('startBalance').textContent = usd(starting);
   $('sliceNet').textContent = signed(net);
   $('sliceRate').textContent = rate == null ? '无正期初余额' : percent(rate);
