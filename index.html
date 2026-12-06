@@ -2,6 +2,22 @@
 <html lang="zh-CN" data-view="simple">
 <head>
 <meta charset="utf-8">
+<script>
+{
+  const query = new URLSearchParams(location.search);
+  const newHistory=['preset','mode','weeks','start','date'].some(key=>query.has(key));
+  const oldPlan = query.has('archive') || (!newHistory && ['cap','pol','N','fee','view'].some(key=>query.has(key)));
+  if (!oldPlan) {
+    const target = new URL(location.protocol === 'file:' ? './floor/index.html' : './floor/', location.href);
+    for (const [key,value] of query) {
+      if (['preset','mode','weeks','start','date','cap','fee','rate','view'].includes(key) || key.startsWith('utm_')) {
+        target.searchParams.set(key,value);
+      }
+    }
+    location.replace(target.href);
+  }
+}
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>跟单收益与亏损预估</title>
 <meta name="description" content="用 74 周历史回测，按本金、跟单比例和利润分成，查看不同起点的账户余额和浮亏。">
@@ -456,14 +472,14 @@ html[data-view="simple"] .minimum-metric .key {
 <body>
 <noscript><p class="band" style="background:#a3241a;color:#fff;margin:0">这个页面需要用浏览器打开才能计算（Safari、Chrome 等）。在微信或 QQ 里请点右上角，选「用其他应用打开」或「在浏览器打开」。</p></noscript>
 <header class="band top"><div class="wrap header-layout"><div>
-<p class="strategy-links"><strong>地板版</strong><a href="./fullcap/">全仓无地板版</a></p>
+<p class="strategy-links"><strong>P0 · 200 美元等值周测</strong><a href="./fullcap/">全仓无地板版</a></p>
 <h1>跟单收益与亏损预估</h1>
 <p class="lead">当前测算采用 P0 主力的 74 周回测。美分账户每周将本金归回到 200 美元等值，再按你填写的本金换算。回测不代表未来收益。</p>
 
 <div class="floor-picker"><label for="floorPreset">地板版回测预设</label>
   <div><select id="floorPreset">
-    <optgroup label="按周重测"><option value="weekly" selected>P0 主力 · 74 周跟单测算</option></optgroup>
-    <optgroup label="v1.8.33 地板版 · 连续回测"><option value="0">P0 主力</option>
+    <optgroup label="旧版 · 200 美元等值研究样本"><option value="weekly" selected>P0 主力 · 74 周跟单测算</option></optgroup>
+    <optgroup label="v1.8.33 地板版 · 每周 2,000 美元独立回测"><option value="0">P0 主力</option>
 <option value="1">P1 F40 最终版</option>
 <option value="2">P2 L03 全周 (次日恢复)</option>
 <option value="3">P3 主力30%</option>
@@ -868,6 +884,7 @@ floorPreset.addEventListener('change', () => {
   if (!/^[0-9]$/.test(preset)) return;
   const url = new URL(hosted ? './floor/' : './floor/index.html', location.href);
   url.searchParams.set('preset', preset);
+  url.searchParams.set('mode', 'weekly');
   const cap = $('cap').valueAsNumber;
   const fee = $('fee').valueAsNumber;
   if (validCap(cap)) url.searchParams.set('cap', cap);
