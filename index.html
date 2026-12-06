@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-view="simple">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -275,6 +275,153 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   }
 }
 
+</style>
+<style>
+#viewSwitch {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: 16px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+#viewSwitch button {
+  min-height: 44px;
+  padding: 0 1.15rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mute);
+  font-size: .9375rem;
+}
+#viewSwitch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+html[data-view="pro"] .simple-only,
+html[data-view="simple"] .pro-only,
+html[data-view="simple"] .out > .fig,
+html[data-view="simple"] .out > .leg,
+html[data-view="simple"] .out > .odds,
+html[data-view="simple"] .out > details,
+html[data-view="simple"] .sbar,
+html[data-view="simple"] .fee-field .hint,
+html[data-view="simple"] .pol label:not(:first-child) small,
+html[data-view="simple"] .minimum-metric .key {
+  display: none;
+}
+[data-view="simple"] .app {
+  column-gap: clamp(1.5rem, 5vw, 4rem);
+}
+[data-view="simple"] .inputs-title {
+  margin: 0;
+}
+[data-view="simple"] .ctl {
+  gap: 1rem;
+}
+[data-view="simple"] .fee-note {
+  margin: .375rem 0 0;
+  color: var(--mute);
+  font-size: .875rem;
+}
+[data-view="simple"] .out {
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg);
+}
+[data-view="simple"] .figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  border: 0;
+  align-items: stretch;
+}
+[data-view="simple"] .out .hero {
+  grid-column: 1 / -1;
+  padding: clamp(1.15rem, 3vw, 2rem);
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--gold10);
+}
+[data-view="simple"] #simpleScenario {
+  margin: 0 0 1rem;
+  padding-bottom: .625rem;
+  border-bottom: 1px solid var(--goldA28);
+  color: var(--mute);
+  font-size: .875rem;
+}
+[data-view="simple"] #simpleScenario:empty {
+  display: none;
+}
+[data-view="simple"] .metric-caption {
+  margin-bottom: .25rem;
+  font-size: .9375rem;
+  color: var(--ink);
+}
+[data-view="simple"] .metric-caption .k {
+  display: inline;
+  color: inherit;
+  font: inherit;
+}
+[data-view="simple"] .out .v {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-view="simple"] #pMed {
+  display: inline-block;
+  margin-top: .25rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+[data-view="simple"] .minimum-metric,
+[data-view="simple"] .loss-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .45rem;
+  padding: clamp(.9rem, 2.2vw, 1.5rem);
+}
+[data-view="simple"] .loss-metric {
+  border-left: 1px solid var(--rule);
+}
+[data-view="simple"] .minimum-metric .k,
+[data-view="simple"] .loss-metric .k {
+  font-size: .875rem;
+  line-height: 1.45;
+}
+[data-view="simple"] .minimum-metric .v,
+[data-view="simple"] .loss-metric .v {
+  font-size: clamp(1.35rem, 3.5vw, 2rem);
+  font-weight: 600;
+}
+[data-view="simple"] .out .simple-risk {
+  order: 2;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  padding: .75rem clamp(.9rem, 2.2vw, 1.5rem);
+  color: var(--mute);
+  font-size: .875rem;
+}
+@media (max-width: 860px) {
+  [data-view="simple"] .app {
+    gap: 1.75rem;
+  }
+  [data-view="simple"] .out .figs {
+    gap: 0;
+    align-items: stretch;
+  }
+  [data-view="simple"] .out .hero .v {
+    font-size: clamp(2.25rem, 10vw, 3.5rem);
+  }
+}
+
+</style>
+<style>
 [hidden]{display:none!important}
 #shareNotice{position:fixed;bottom:calc(var(--mobile-nav-height,0px) + 12px);left:50%;transform:translateX(-50%);z-index:15;max-width:calc(100% - 24px);width:max-content;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;box-shadow:0 3px 18px #0002}
 #shareFallback{position:fixed;inset:0;z-index:20;background:#0007;display:grid;place-items:center;padding:20px}
@@ -285,6 +432,17 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .money:has(input:user-invalid){outline:2px solid var(--worst)}
 .input-error{margin:6px 0 0;color:var(--worst);font-size:14px}
 </style>
+<style>
+#followLinks{border-top:1px solid var(--rule)}
+.follow-actions,#inviteRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.follow-actions{gap:16px 24px}
+#followLink,#copyInvite{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:8px;font:inherit;font-weight:600}
+#followLink{color:var(--bg);background:var(--ink);text-decoration:none}
+#copyInvite{background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
+#inviteCode{width:min(16ch,100%);font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px}
+#inviteStatus{font-size:.9rem;color:var(--mute);margin:.65rem 0 0}
+#inviteStatus:empty{display:none}
+</style>
 </head>
 <body>
 <noscript><p class="band" style="background:#a3241a;color:#fff;margin:0">这个页面需要用浏览器打开才能计算（Safari、Chrome 等）。在微信或 QQ 里请点右上角，选「用其他应用打开」或「在浏览器打开」。</p></noscript>
@@ -292,6 +450,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <h1>跟单收益与亏损预估</h1>
 <p class="lead">填本金、选跟法，看历史上从每一周开始跟、几周后账户会在哪里。数字来自 74 周回测，不是收益承诺。</p>
 
+<div id="viewSwitch" role="group" aria-label="选择预估视图">
+  <button type="button" data-view="simple" aria-pressed="true">简易版</button>
+  <button type="button" data-view="pro" aria-pressed="false">专业版</button>
+</div>
 </div>
 <nav class="page-actions" aria-label="预估工具">
   <a href="#results">看结果</a>
@@ -305,6 +467,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <main class="band"><div class="wrap app">
 <section class="ctl" id="parameters" tabindex="-1" aria-label="调整参数">
+  <h2 class="simple-only inputs-title">调整参数</h2>
   <div class="sbar" id="sbar"></div>
   <div>
     <label class="lab" for="cap">本金（美元）</label>
@@ -313,11 +476,12 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
     <div class="chips" id="capPre"></div>
     <p class="hint">美分账户按美元填：10 万美分 = 1,000 美元。</p>
   </div>
-  <div>
+  <div class="fee-field">
     <label class="lab" for="fee">利润分成</label>
     <div class="money"><input id="fee" type="number" inputmode="decimal" required min="0" max="100" step="any" aria-describedby="feeError" value="40"><span class="suf">%</span></div>
     <p class="input-error" id="feeError" role="status" hidden>请输入 0 到 100 之间的分成比例。</p>
     <p class="hint">每月结一次（按每 4 周算）：只对超过上次结算高点的新利润收，亏损月不收。下面的数字都已扣分成。</p>
+    <p class="simple-only fee-note">每 4 周结算，仅对超过上次结算高点的新利润收取。</p>
   </div>
   <fieldset><legend>跟法</legend><div class="pol" id="pol">
     <label><input type="radio" name="pol" value="ramp" checked><span><b>建议：0.6 倍起步</b><small>账户涨到开始资金的 1.5 倍后切 1 倍，之后不切回</small></span></label>
@@ -329,25 +493,44 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section class="out" id="results" tabindex="-1" aria-label="预估结果" aria-live="polite">
   <div class="figs">
-    <div class="hero"><span class="k" id="kMed">8 周后 · 中间情况（已扣分成）</span><span class="v" id="fMed"></span><span class="p" id="pMed"></span></div>
-    <div><span class="k">偏差（1/10 的起点更差）</span><span class="v" id="fLo"></span></div>
-    <div><span class="k">偏好（1/10 的起点更好）</span><span class="v" id="fHi"></span></div>
-    <div><span class="k"><i class="key"></i>最低周末余额（历史最坏）</span><span class="v" id="fMin"></span></div>
+    <div class="hero"><p class="simple-only" id="simpleScenario"></p><div class="metric-caption"><span class="simple-only">期末余额 · </span><span class="k" id="kMed">8 周后 · 中间情况（已扣分成）</span></div><span class="v" id="fMed"></span><span class="p" id="pMed"></span></div>
+    <div class="pro-only"><span class="k">偏差（1/10 的起点更差）</span><span class="v" id="fLo"></span></div>
+    <div class="pro-only"><span class="k">偏好（1/10 的起点更好）</span><span class="v" id="fHi"></span></div>
+    <div class="minimum-metric"><span class="k"><i class="key"></i>最低周末余额（历史最坏）</span><span class="v" id="fMin"></span></div>
+    <div class="simple-only loss-metric"><span class="k">期末亏损的历史起点占比</span><span class="v" id="simpleLoss"></span></div>
   </div>
+  <p class="simple-only simple-risk">以上按周末余额统计，周内浮亏可能更大，实盘也可能亏得更多。</p>
   <p class="odds" id="odds"></p>
   <div class="fig" id="box"><svg id="ch" role="img" aria-label="各起点的账户净值路径"></svg><div class="tip" id="tip" hidden></div></div>
   <div class="leg"><span><i style="height:10px;background:var(--goldA28)"></i>中间 80% 的起点</span><span><i style="border-top:2.5px solid var(--gold)"></i>中间情况</span><span><i style="border-top:2.5px dashed var(--worst)"></i>历史最坏的起点</span><span><i style="border-top:1px solid var(--faint)"></i>每一个起点</span></div>
   <details><summary>逐周数值</summary><div class="scroll"><table id="tbl"></table></div></details>
 </section>
 </div></main>
+<script type="application/json" id="followConfig">
+{"followUrl":"","inviteCode":""}
+</script>
+<section class="band" id="followLinks" aria-labelledby="followTitle" hidden>
+  <div class="wrap follow-panel">
+    <h2 id="followTitle">跟单与注册</h2>
+    <div class="follow-actions">
+      <a id="followLink" hidden>打开跟单链接</a>
+      <div id="inviteRow" hidden>
+        <label for="inviteCode">注册邀请码</label>
+        <input id="inviteCode" type="text" readonly spellcheck="false">
+        <button type="button" id="copyInvite">复制邀请码</button>
+      </div>
+    </div>
+    <p id="inviteStatus" role="status"></p>
+  </div>
+</section>
 
-<section class="band week"><div class="wrap">
+<section class="band week pro-only"><div class="wrap">
   <h2 id="wkT">一周里会看到多少浮亏</h2>
   <div class="two" id="two"></div>
   <p class="small">浮亏 = 当周最低净值比周一开始时少了多少。地板 = 当周净值从最高点回撤到 30%（0.6 倍）或 50%（1 倍）时，EA 自动全部平仓、当周停，下周一自动恢复。</p>
 </div></section>
 
-<section class="band"><div class="wrap cols">
+<section class="band pro-only"><div class="wrap cols">
   <div><h2>跟单安排</h2><ol>
     <li>周末开通，下一个周一开始跟。EA 每周一开第一单，回测里周末从不带仓；周中加入只能跟到手数更大的后半截单子。</li>
     <li>起步期跟单比例 0.6 倍。</li>
@@ -361,7 +544,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   </ul></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band pro-only" style="padding-top:0"><div class="wrap">
   <h2>这些数字怎么来的</h2><ul>
     <li>EA 现行版本在真实逐笔报价上回测，按 500 毫秒成交延迟，2025-07-07 起共 74 个交易周（到 2026-12-03）。</li>
     <li>把 74 周里的每一周都当一次开始日、连着跟 N 周，得到 75−N 种结果；「偏差」「偏好」是其中第 10% 和第 90% 的位置。</li>
@@ -404,11 +587,14 @@ if (validCap(cap)) S.cap = cap;
 if (validFee(fee)) S.fee = fee;
 if ([4, 8, 12].includes(weeks)) S.N = weeks;
 if (['ramp', 'six', 'one'].includes(saved.pol)) S.pol = saved.pol;
+const selectedView = shared.has('view') ? shared.get('view') : saved.view;
+S.view = selectedView === 'pro' ? 'pro' : 'simple';
 
 function planUrl(forSharing) {
   const url = new URL(location.href);
   if (forSharing) { url.search = ''; url.hash = ''; }
   for (const key of fields) url.searchParams.set(key, S[key]);
+  url.searchParams.set('view', S.view);
   return url;
 }
 const $ = id => document.getElementById(id);
@@ -454,6 +640,9 @@ function calc() {
   $('fLo').textContent = fmt(c * q(fin, .1)); $('fHi').textContent = fmt(c * q(fin, .9));
   $('fMin').textContent = fmt(c * worst.min);
   const below = fin.filter(x => x < 1).length / fin.length, d20 = mins.filter(x => x < .8).length / mins.length, d40 = mins.filter(x => x < .6).length / mins.length;
+  $('simpleLoss').textContent = sh(below);
+  const policy = {ramp: '0.6 倍起步', six: '固定 0.6 倍', one: '固定 1 倍'};
+  $('simpleScenario').textContent = `本金 ${fmt(c)} · ${policy[S.pol]} · 分成 ${S.fee}%`;
   $('odds').textContent = `历史上从 ${P.length} 个不同的周开始跟：${N} 周后低于本金的有 ${sh(below)}；按周末余额，曾亏到本金 −20% 以下的有 ${sh(d20)}，−40% 以下的有 ${sh(d40)}。最坏的一次从 ${D[worst.t][0]} 开始，最低周末余额 ${fmt(c * worst.min)}（${pct(worst.min - 1)}）。` + (S.fee > 0 ? `${N} 周里扣的分成合计中位约 ${fmt(c * q(P.map(x => x.paid), .5))}。` : '');
   $('sbar').textContent = `${N} 周后中间 ${fmt(c * med)} · 偏差 ${fmt(c * q(fin, .1))} · 最低周末 ${fmt(c * worst.min)}`;
   $('tbl').innerHTML = '<thead><tr><th>时间</th><th>偏差</th><th>中间</th><th>偏好</th><th>最坏起点</th></tr></thead><tbody>' +
@@ -488,7 +677,7 @@ function weekly() {
 const s = $('ch'), tip = $('tip');
 let G = null;
 function draw() {
-  if (!R) return;
+  if (!R || !s.clientWidth || !s.clientHeight) return;
   const W = s.clientWidth, H = s.clientHeight, narrow = W < 520;
   const {P, N, c, band, worst} = R;
   const m = {l: narrow ? 52 : 64, r: narrow ? 78 : 104, t: 14, b: 30};
@@ -598,6 +787,55 @@ async function shareCurrent(event) {
   }
 }
 for (const button of document.querySelectorAll('.share-action')) button.addEventListener('click', shareCurrent);
+const viewButtons = document.querySelectorAll('#viewSwitch button[data-view]');
+function applyView() {
+  document.documentElement.dataset.view = S.view;
+  for (const button of viewButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.view === S.view));
+  }
+  tip.hidden = true;
+}
+for (const button of viewButtons) {
+  button.addEventListener('click', () => {
+    if (S.view === button.dataset.view) return;
+    S.view = button.dataset.view;
+    applyView();
+    calc();
+  });
+}
+applyView();
+function setupFollowLinks() {
+  let config;
+  try { config = JSON.parse($('followConfig').textContent); } catch { return; }
+  const rawUrl = typeof config?.followUrl === 'string' ? config.followUrl.trim() : '';
+  const code = typeof config?.inviteCode === 'string' ? config.inviteCode.trim() : '';
+  if (rawUrl) {
+    try {
+      const url = new URL(rawUrl);
+      if (url.protocol === 'https:' && !url.username && !url.password) {
+        $('followLink').href = url.href;
+        $('followLink').hidden = false;
+      }
+    } catch {}
+  }
+  if (code) {
+    const field = $('inviteCode');
+    field.value = code;
+    $('inviteRow').hidden = false;
+    $('copyInvite').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        $('inviteStatus').textContent = '邀请码已复制';
+      } catch {
+        field.focus();
+        field.select();
+        $('inviteStatus').textContent = '请长按或手动复制上方邀请码。';
+      }
+    });
+  }
+  $('followLinks').hidden = $('followLink').hidden && !code;
+}
+setupFollowLinks();
 calc();
 }
 </script>
