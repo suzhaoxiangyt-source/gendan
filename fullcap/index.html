@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="zh-CN" data-view="simple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="调整本金、假设收益率与分成，测算 v1.8.35 全仓无地板版的单期盈亏，并查看本版 MT5 回测结果。">
+  <meta property="og:title" content="全仓无地板 · v1.8.35">
+  <meta property="og:description" content="单期盈亏情景测算与 MT5 历史回测。">
+  <title>全仓无地板 · v1.8.35 | 跟单收益预估</title>
+  <style>:root {
+  color-scheme: light;
+  --bg:#fff; --ink:#211f19; --mute:#625e53; --rule:#ddd8cb;
+  --panel:#f5f3ec; --gold:#9b6c09; --tint:#f8f2df; --risk:#96382a;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    color-scheme: dark;
+    --bg:#181610; --ink:#f2efe7; --mute:#bbb4a6; --rule:#494338;
+    --panel:#24211a; --gold:#d4a849; --tint:#302815; --risk:#ffa993;
+  }
+}
+* { box-sizing:border-box; }
+html { scroll-padding-top:4.5rem; -webkit-text-size-adjust:100%; }
+body { margin:0; color:var(--ink); background:var(--bg); font:1rem/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+button,input,select { font:inherit; color:inherit; }
+button { cursor:pointer; }
+button:disabled,select:disabled { cursor:default; opacity:.65; }
+a { color:inherit; text-underline-offset:.22em; }
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+[hidden],html[data-view=simple] .pro-only { display:none!important; }
+.wrap { width:min(100%,70rem); margin-inline:auto; padding-left:max(clamp(1rem,4vw,2rem),env(safe-area-inset-left,0px)); padding-right:max(clamp(1rem,4vw,2rem),env(safe-area-inset-right,0px)); }
+.topbar { position:sticky; top:0; z-index:3; background:var(--bg); border-bottom:1px solid var(--rule); }
+.top-actions { min-height:58px; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:5px; }
+.back,.share { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px; font-size:.94rem; font-weight:650; }
+.back { text-decoration:none; }
+.back span { font:1.7rem/1 system-ui,sans-serif; }
+.share,#closeShare { padding:0 1rem; border:1px solid var(--ink); border-radius:.65rem; color:var(--bg); background:var(--ink); }
+.masthead { background:var(--panel); border-bottom:1px solid var(--rule); padding:clamp(1.25rem,3vw,2.5rem) 0; }
+.title { display:flex; gap:.85rem; align-items:baseline; flex-wrap:wrap; }
+h1,h2,h3,p,dl,dd { margin:0; }
+h1 { font-size:clamp(2rem,4.2vw,3.3rem); letter-spacing:-.035em; line-height:1.16; }
+h2 { font-size:clamp(1.35rem,2.7vw,1.85rem); letter-spacing:-.025em; line-height:1.35; }
+h3 { font-size:1.1rem; line-height:1.45; }
+.version { color:var(--gold); font-size:1rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.masthead p,.section-intro { color:var(--mute); margin-top:.4rem; }
+.header-tools { margin-top:1rem; display:flex; flex-wrap:wrap; align-items:center; gap:.7rem 1.25rem; }
+.header-tools a { display:inline-flex; align-items:center; min-height:44px; font-size:.94rem; }
+#viewSwitch { display:inline-flex; gap:3px; padding:3px; background:var(--bg); border:1px solid var(--rule); border-radius:.65rem; }
+#viewSwitch button { min-height:44px; border:0; border-radius:.45rem; padding:0 1.1rem; background:transparent; }
+#viewSwitch button[aria-pressed=true] { color:var(--bg); background:var(--ink); font-weight:700; }
+.section { padding-block:clamp(1.5rem,4vw,3.25rem); }
+.section+.section { border-top:1px solid var(--rule); }
+.section-intro { max-width:55ch; }
+.scenario-layout { display:grid; gap:1.45rem; margin-top:1.15rem; align-items:start; }
+.result { min-width:0; border:1px solid var(--rule); border-radius:1rem; overflow:hidden; font-variant-numeric:tabular-nums; }
+.result-head { padding:clamp(1rem,3vw,1.8rem); background:var(--tint); }
+.result-head p,.metrics dt { color:var(--mute); font-size:.94rem; }
+.result-head strong { display:block; margin-top:.15rem; font-size:clamp(2.45rem,7.5vw,4rem); letter-spacing:-.045em; line-height:1.15; overflow-wrap:anywhere; }
+.metrics { display:grid; grid-template-columns:1fr 1fr; border-block:1px solid var(--rule); }
+.metrics div { padding:clamp(.85rem,2vw,1.3rem); min-width:0; display:flex; flex-direction:column; justify-content:space-between; }
+.metrics div+div { border-left:1px solid var(--rule); }
+.metrics dd { margin-top:.25rem; font-size:clamp(1.2rem,3.6vw,1.7rem); font-weight:650; line-height:1.25; overflow-wrap:anywhere; }
+.risk { padding:.8rem clamp(.85rem,2vw,1.3rem); color:var(--mute); font-size:.875rem; }
+.fields { display:grid; gap:1rem; }
+label { display:block; font-weight:650; margin-bottom:.35rem; }
+.entry,select,#copyLink { border:1px solid var(--rule); border-radius:.65rem; min-height:48px; background:var(--bg); }
+.entry { display:flex; gap:.5rem; align-items:center; padding-inline:.85rem; }
+.entry:focus-within { outline:2px solid var(--gold); outline-offset:1px; }
+.entry:has(input[aria-invalid=true]) { border-color:var(--risk); }
+.entry input { width:100%; min-width:0; min-height:46px; background:none; border:0; outline:0; font-size:1.18rem; font-variant-numeric:tabular-nums; }
+.entry span { color:var(--mute); white-space:nowrap; }
+.preset-rates { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-top:.5rem; }
+.preset-rates button { padding:0 .1rem; min-height:44px; border-radius:.5rem; background:var(--bg); border:1px solid var(--rule); font-size:.875rem; font-variant-numeric:tabular-nums; }
+.preset-rates [aria-pressed=true] { border-color:var(--gold); background:var(--tint); font-weight:700; }
+.hint { margin-top:.4rem; font-size:.875rem; color:var(--mute); }
+.history-controls { margin-top:1.1rem; max-width:26rem; }
+select { width:100%; padding:.6rem 2rem .6rem .8rem; }
+#historyStatus { color:var(--mute); font-size:.94rem; margin-top:.65rem; }
+#historyStatus:empty,#historicalBody:empty,#historyPlot:empty,#weekRows:empty { display:none; }
+#historicalBody,#historyPlot,#weekRows { margin-top:1rem; min-width:0; }
+.replay-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; max-width:38rem; }
+.replay-controls label { min-width:0; }
+.replay-controls select { display:block; margin-top:.35rem; font-weight:400; }
+.period,.history-note,#historyPlot { color:var(--mute); font-size:.9rem; }
+.period { margin:.5rem 0; }
+.history-stats { border-block:1px solid var(--rule); }
+.history-stats div { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; padding:.65rem .1rem; }
+.history-stats div+div { border-top:1px solid var(--rule); }
+.history-stats dt { color:var(--mute); font-size:.94rem; }
+.history-stats dd { text-align:right; font-weight:700; font-size:1.14rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#useHistory { min-height:44px; margin:.85rem 0 .5rem; padding:.4rem 1rem; border:1px solid var(--gold); border-radius:.6rem; background:var(--tint); font-weight:650; }
+#historicalBody svg,#historyPlot svg { display:block; width:100%; height:auto; }
+.table-scroll { overflow:auto; }
+#history table { width:100%; border-collapse:collapse; font-size:.875rem; font-variant-numeric:tabular-nums; }
+#history th,#history td { border-bottom:1px solid var(--rule); text-align:right; padding:.55rem .65rem; white-space:nowrap; }
+#history th:first-child,#history td:first-child { text-align:left; }
+#history summary { cursor:pointer; min-height:44px; padding-block:.6rem; }
+.notes div { display:grid; gap:.25rem; padding:.8rem 0; }
+.notes div+div { border-top:1px solid var(--rule); }
+.notes dt { font-weight:700; }
+.notes dd { color:var(--mute); max-width:58ch; }
+#status:not(:empty) { position:fixed; bottom:max(1rem,env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); z-index:5; max-width:calc(100% - 2rem); width:max-content; background:var(--ink); color:var(--bg); padding:.6rem 1rem; border-radius:.65rem; font-size:.94rem; }
+#shareFallback { position:fixed; top:4.25rem; left:50%; transform:translateX(-50%); z-index:4; width:min(calc(100% - 2rem),28rem); padding:1rem; background:var(--bg); border:1px solid var(--rule); border-radius:.75rem; box-shadow:0 4px 22px #0002; }
+#copyLink { width:100%; padding:.5rem; }
+#closeShare { min-height:44px; margin-top:.6rem; }
+@media (min-width: 740px) {
+  .scenario-layout { grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:clamp(2rem,5vw,4.5rem); }
+  .result { grid-column:2; grid-row:1; }
+  .fields { grid-column:1; grid-row:1; }
+  .notes div { grid-template-columns:8.5rem 1fr; }
+  .history-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:.75rem; }
+  .history-stats div { display:block; padding:1rem; }
+  .history-stats div+div { border:0; border-left:1px solid var(--rule); }
+  .history-stats dd { margin-top:.3rem; text-align:left; font-size:1.5rem; }
+}
+
+.ledger-plot{margin:1rem 0;background:var(--tint);padding:.8rem;border-radius:.65rem}
+.ledger-plot figcaption{color:var(--ink);font-weight:600}
+.ledger-plot svg text{fill:var(--mute);font-size:17px}
+
+.copy-replay{border-left:3px solid var(--gold);background:var(--tint);padding:.8rem 1rem;margin:1rem 0}.copy-replay h3{font-size:1.06rem;margin:.1rem 0 .45rem}.copy-replay p{margin:.3rem 0}
+
+#scenarioSummary{margin:0 0 .7rem;padding:0 0 .6rem;border-bottom:1px solid var(--rule);font-size:.86rem;color:var(--mute)}
+#followLinks{border-top:1px solid var(--rule)}
+.follow-actions,#inviteRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.follow-actions{gap:16px 24px}
+#followLink,#copyInvite{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:8px;font:inherit;font-weight:600}
+#followLink{color:var(--bg);background:var(--ink);text-decoration:none}
+#copyInvite{background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
+#inviteCode{width:min(16ch,100%);font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px}
+#inviteStatus{font-size:.9rem;color:var(--mute);margin:.65rem 0 0}
+#inviteStatus:empty{display:none}
+</style>
+</head>
+<body>
+  <div class="topbar"><nav class="wrap top-actions" aria-label="页面操作">
+    <a href="../" class="back"><span aria-hidden="true">‹</span> 返回地板版</a>
+    <button type="button" id="sharePlan" class="share">分享当前方案</button>
+  </nav></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="shareFallback" class="wrap" hidden>
+    <label for="copyLink">长按或选中链接，复制后发给好友。</label>
+    <input id="copyLink" type="url" readonly dir="ltr">
+    <button type="button" id="closeShare">完成</button>
+  </div>
+  <header class="masthead"><div class="wrap">
+    <div class="title"><h1>全仓无地板</h1><span class="version">v1.8.35</span></div>
+    <p>全仓按账户内的余额确定资金档位。</p>
+    <div class="header-tools">
+      <div id="viewSwitch" role="group" aria-label="选择预估视图">
+        <button type="button" data-view="simple" aria-pressed="true">简易版</button>
+        <button type="button" data-view="pro" aria-pressed="false">专业版</button>
+      </div>
+      <a href="#history">查看历史回测</a>
+    </div>
+  </div></header>
+  <noscript><p class="wrap">请在支持 JavaScript 的浏览器中打开，查看测算和回测结果。</p></noscript>
+  <main class="wrap">
+    <section id="scenario" class="section" aria-labelledby="scenarioTitle">
+      <h2 id="scenarioTitle">单期情景测算</h2>
+      <p class="section-intro">输入一个假设收益率，看看首次结算后的账户余额。</p>
+      <div class="scenario-layout">
+        <div class="result" aria-live="polite">
+          <div class="result-head"><p id="scenarioSummary"></p><p>假设期末余额（扣分成后）</p><strong id="endValue">—</strong></div>
+          <dl class="metrics">
+            <div><dt>假设净盈亏（扣分成后）</dt><dd id="pnlValue">—</dd></div>
+            <div><dt>本期利润分成</dt><dd id="shareFee">—</dd></div>
+          </dl>
+          <p class="risk">这些金额来自你输入的假设。实际交易中可能损失 100% 本金，也可能因保证金不足提前强平。</p>
+        </div>
+        <div class="fields" aria-label="情景参数">
+          <div class="field">
+            <label for="cap">账户本金</label>
+            <div class="entry"><input id="cap" type="number" inputmode="decimal" step="any" required min="0.01" value="2000"><span>美元</span></div>
+          </div>
+          <div class="field">
+            <label for="rate">单期假设收益率</label>
+            <div class="entry"><input id="rate" type="number" inputmode="text" step="any" required aria-describedby="rateHint" value="-30"><span>%</span></div>
+            <div class="preset-rates" role="group" aria-label="选择假设收益率">
+              <button type="button" data-rate="-100" aria-pressed="false">−100%</button>
+              <button type="button" data-rate="-50" aria-pressed="false">−50%</button>
+              <button type="button" data-rate="-30" aria-pressed="true">−30%</button>
+              <button type="button" data-rate="0" aria-pressed="false">0%</button>
+              <button type="button" data-rate="15" aria-pressed="false">+15%</button>
+            </div>
+            <p class="hint" id="rateHint">填入已计入交易成本的收益率，可低于 −100%。负余额表示测算缺口，实际处理取决于券商。</p>
+          </div>
+          <div class="field">
+            <label for="fee">利润分成</label>
+            <div class="entry"><input id="fee" type="number" inputmode="decimal" step="any" required min="0" max="100" value="40"><span>%</span></div>
+            <p class="hint">首次结算只对盈利收取分成，亏损时分成为零。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="history" aria-labelledby="historyTitle">
+      <h2 id="historyTitle">MT5 历史回测</h2>
+      <p class="section-intro">选择预设，查看这个版本在 MT5 测试器中记录的结果。选定区间后，还可按你的本金与分成回放。</p>
+      <div class="history-controls"><label for="preset">回测预设</label>
+        <select id="preset"><option value="">等待读取回测记录</option></select>
+      </div>
+      <p id="historyStatus" role="status">正在读取此版本的回测记录…</p>
+      <div id="historicalBody"></div>
+      <div id="historyPlot" class="pro-only"></div>
+      <div id="weekRows" class="pro-only"></div>
+    </section>
+    <section class="section pro-only" id="mechanism" aria-labelledby="mechanismTitle">
+      <h2 id="mechanismTitle">资金与风控</h2>
+      <dl class="notes">
+        <div><dt>按输入本金定档</dt><dd id="tierExample"></dd></div>
+        <div><dt>全仓定档</dt><dd>资金档位以当前账户内的余额为依据。不同预设使用各自的交易规则，资金档位本身不限制亏损。</dd></div>
+        <div><dt>无地板风险</dt><dd>本版关闭净值地板、灾难止损、日亏止损、单方向熔断、整体止损及整篮硬止损。各预设仍按其规则执行止盈、盈利锁、时段和收口，可用保证金检查仍生效。强平取决于持仓、市场价格和券商的保证金规则。测算余额低于零时，负数表示资金缺口，实际负余额处理取决于券商。</dd></div>
+        <div><dt>回测口径</dt><dd>每组预设单独统计。历史成交、周末余额和回撤描述对应的测试区间，无法给出未来的收益或强平概率。</dd></div>
+      </dl>
+    </section>
+  </main>
+<script type="application/json" id="followConfig">
+{"followUrl":"","inviteCode":""}
+</script>
+<section class="band" id="followLinks" aria-labelledby="followTitle" hidden>
+  <div class="wrap follow-panel">
+    <h2 id="followTitle">跟单与注册</h2>
+    <div class="follow-actions">
+      <a id="followLink" hidden>打开跟单链接</a>
+      <div id="inviteRow" hidden>
+        <label for="inviteCode">注册邀请码</label>
+        <input id="inviteCode" type="text" readonly spellcheck="false">
+        <button type="button" id="copyInvite">复制邀请码</button>
+      </div>
+    </div>
+    <p id="inviteStatus" role="status"></p>
+  </div>
+</section>
+
+  <script id="historyData" type="application/json">{"version":"1.8.35","initialUSD":2000.0,"latencyMs":500,"period":{"from":"2025-07-01","toExclusive":"2026-11-07"},"presets":[]}</script>
+  <script>const $ = id => document.getElementById(id);
+const data = JSON.parse($('historyData').textContent);
+const params = new URLSearchParams(location.search);
+const storeKey = 'fullcap-1835:' + location.pathname;
+const onWeb = location.protocol === 'https:' || location.protocol === 'http:';
+const money = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+const usd = number => money.format(number);
+const signed = number => (number > 0 ? '+' : '') + usd(number);
+const percent = number => new Intl.NumberFormat('zh-CN', {maximumFractionDigits:2}).format(number) + '%';
+if (!onWeb) document.querySelector('.back').href = '../index.html';
+const fields = ['cap','rate','fee'];
+const defaults = {cap:2000,rate:-30,fee:40};
+let personal = {};
+try { personal = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch {}
+const linked = fields.some(key => params.has(key));
+const valid = (key,n) => Number.isFinite(n) && Math.abs(n) <= Number.MAX_SAFE_INTEGER &&
+  (key !== 'cap' || n >= .01) && (key !== 'fee' || (n >= 0 && n <= 100));
+for (const key of fields) {
+  const raw = linked ? params.get(key) : personal[key];
+  const n = raw == null || String(raw).trim() === '' ? NaN : Number(raw);
+  $(key).value = valid(key,n) ? n : defaults[key];
+}
+let view = (params.get('view') ?? (linked ? null : personal.view)) === 'pro' ? 'pro' : 'simple';
+let preset = String(params.get('preset') ?? (linked ? '' : personal.preset) ?? '');
+let span = String(params.get('weeks') ?? (linked ? '' : personal.weeks) ?? 'all');
+if (!['4','8','12','all'].includes(span)) span = 'all';
+let fromWeek = Math.max(0, Math.trunc(Number(params.get('start') ?? (linked ? 0 : personal.start)) || 0));
+let current = null;
+
+function urlForShare() {
+  const url = new URL(location.href);
+  url.search = ''; url.hash = '';
+  for (const key of fields) url.searchParams.set(key, $(key).valueAsNumber);
+  url.searchParams.set('view',view);
+  if (preset !== '') {
+    url.searchParams.set('preset',preset);
+    url.searchParams.set('weeks',span);
+    if (span !== 'all') url.searchParams.set('start',fromWeek+1);
+  }
+  return url;
+}
+if (params.has('start')) fromWeek = Math.max(0,fromWeek-1);
+function sync() {
+  if (!current) return;
+  const state = {view,preset,weeks:span,start:fromWeek};
+  for (const key of fields) state[key] = $(key).valueAsNumber;
+  try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch {}
+  $('shareFallback').hidden = true;
+  if (!onWeb) return;
+  const url = urlForShare();
+  url.hash = location.hash;
+  if (url.href !== location.href) {
+    try { history.replaceState(history.state, '', url.href); } catch {}
+  }
+}
+function calculate() {
+  let ok = true;
+  for (const key of fields) {
+    const good = valid(key,$(key).valueAsNumber) && $(key).validity.valid;
+    $(key).setAttribute('aria-invalid',String(!good));
+    ok = ok && good;
+  }
+  const cap = $('cap').valueAsNumber, rate = $('rate').valueAsNumber, fee = $('fee').valueAsNumber;
+  const gross = cap * rate / 100;
+  const charge = Math.max(0,gross) * fee / 100;
+  const net = gross - charge;
+  current = ok ? {end:cap + net, net, charge} : null;
+  $('scenarioSummary').textContent = ok ? '本金 '+usd(cap)+' · 假设收益率 '+percent(rate)+' · 分成 '+percent(fee) : '等待有效参数';
+  $('endValue').textContent = ok ? usd(current.end) : '—';
+  $('pnlValue').textContent = ok ? signed(net) : '—';
+  $('shareFee').textContent = ok ? usd(charge) : '—';
+  const tier = (step) => cap < step ? '不足一档' : usd(Math.floor(cap / step + 1e-9) * step);
+  $('tierExample').textContent = valid('cap',cap) ? '按默认步长初次定档：美元户 ' + tier(500) + '，同额美分户 ' + tier(10) + '（折算美元）。默认每档分别为 500 USD 与 1,000 USC，不足一档时 EA 拒绝启动。' : '填写有效本金后可查看默认资金档位。';
+  $('status').textContent = ok ? '' : '请检查本金、收益率和分成比例。';
+  for (const b of document.querySelectorAll('button[data-rate]')) b.setAttribute('aria-pressed',String(ok && Number(b.dataset.rate) === rate));
+  updateCopyReplay();
+  sync();
+}
+function setView(next) {
+  view = next;
+  document.documentElement.dataset.view = view;
+  for (const b of document.querySelectorAll('button[data-view]')) b.setAttribute('aria-pressed',String(b.dataset.view === view));
+}
+for (const b of document.querySelectorAll('button[data-view]')) b.addEventListener('click',() => { setView(b.dataset.view); sync(); });
+for (const b of document.querySelectorAll('button[data-rate]')) b.addEventListener('click',() => { $('rate').value=b.dataset.rate; calculate(); });
+for (const key of fields) $(key).addEventListener('input',calculate);
+
+let segment = null;
+function replay(rows,starting,cap,fee) {
+  const ratio = cap / starting;
+  let balance = cap, watermark = cap, paid = 0, used = 0;
+  for (const w of rows) {
+    used++;
+    balance += (w.netRaw - w.estCommission) * ratio;
+    if (used % 4 === 0 && balance > watermark) {
+      const charge = (balance-watermark)*fee/100;
+      balance -= charge;
+      paid += charge;
+      watermark = balance;
+    }
+    if (balance <= 0) break;
+  }
+  return {balance,paid,used};
+}
+function updateCopyReplay() {
+  if (!segment) return;
+  const {rows,starting,p} = segment;
+  const cap = $('cap').valueAsNumber, fee = $('fee').valueAsNumber;
+  const target = $('replayResult'), rollup = $('rollup');
+  rollup.replaceChildren();
+  if (!valid('cap',cap) || !valid('fee',fee) || starting <= 0) {
+    target.textContent = '请输入有效本金与分成，并选择期初余额为正的区间。';
+    return;
+  }
+  const {balance,paid,used} = replay(rows,starting,cap,fee);
+  target.textContent = '按本金 '+usd(cap)+' 回放，测算期末余额 '+usd(balance)+'，净盈亏 '+signed(balance-cap)+'（'+percent((balance-cap)/cap*100)+'），累计分成 '+usd(paid)+'。'+
+    (balance<=0 ? '第 '+used+' 个记录周的测算余额已用尽，回放在该周结束。' : '');
+  if (span==='all') return;
+  const n=Number(span), ends=[], weeks=p.weekly;
+  let early=0;
+  for (let i=0;i<weeks.length;i++) {
+    const date=new Date(weeks[i].startDate+'T00:00:00Z');
+    if (date.getUTCDay()!==1) continue;
+    const sourceBalance=i===0?p.initialUSD:weeks[i-1].balanceRaw;
+    if (sourceBalance<=0) continue;
+    const block=weeks.slice(i,i+n), last=block[block.length-1];
+    const friday=new Date(date.getTime()+((n-1)*7+4)*86400000).toISOString().slice(0,10);
+    if (last.endDate<friday) {
+      if (!p.stopout.endedTest || !last.stopout) continue;
+      early++;
+    }
+    ends.push(replay(block,sourceBalance,cap,fee).balance);
+  }
+  if (!ends.length) { rollup.textContent='这段记录没有可比较的完整起点。'; return; }
+  ends.sort((a,b)=>a-b);
+  const mid=Math.floor(ends.length/2);
+  const median=ends.length%2?ends[mid]:(ends[mid-1]+ends[mid])/2;
+  const below=ends.filter(v=>v<cap).length;
+  rollup.textContent=n+' 周不同起点：'+ends.length+' 个可观察的周一起点，期末余额中位数 '+usd(median)+'，最低 '+usd(ends[0])+'；'+below+' 个起点期末低于本金（'+percent(100*below/ends.length)+'）。'+
+    (early ? '其中 '+early+' 个起点遇到母账户回测提前强平结束，按结束时余额保留，不假设重新开仓。' : '')+
+    ' 这些起点取自同一条连续回测路径，区间相互重叠。';
+}
+function drawHistory(p) {
+  const weeks = p.weekly;
+  const all = span === 'all';
+  const length = all ? weeks.length : Number(span);
+  const take = Math.min(weeks.length, length);
+  fromWeek = all ? 0 : Math.min(fromWeek, weeks.length-take);
+  const rows = weeks.slice(fromWeek,fromWeek+take);
+  const starting = fromWeek === 0 ? p.initialUSD : weeks[fromWeek-1].balanceRaw;
+  const raw = rows.reduce((n,w) => n+w.netRaw,0);
+  const cost = rows.reduce((n,w) => n+w.estCommission,0);
+  const net = raw-cost;
+  const rate = starting > 0 ? 100*net/starting : null;
+  segment = {rows,starting,p};
+  const end = rows[rows.length-1];
+  const body = $('historicalBody');
+  body.innerHTML = '<div class="replay-controls"><label>回放区间 <select id="spanWeeks"></select></label><label id="startLabel">起始周 <select id="startWeek"></select></label></div>' +
+    '<p class="period" id="sliceDates"></p><dl class="history-stats"><div><dt>期初账面余额</dt><dd id="startBalance"></dd></div><div><dt>区间净盈亏（估算佣金后）</dt><dd id="sliceNet"></dd></div><div><dt>区间收益率</dt><dd id="sliceRate"></dd></div></dl><button type="button" id="useHistory">用这段收益率做情景测算</button>' +
+    '<p class="history-note">区间净盈亏按已实现成交统计，另扣每开仓手 7 美元的估算佣金，以期初原报表余额计算收益率。首末周按实际测试日期截取，回放不含跟单分成。</p>';
+  body.insertAdjacentHTML('beforeend','<div class="copy-replay"><h3>按我的本金跟这一段</h3><p id="replayResult"></p><p id="rollup"></p><p class="history-note">按期初本金比例固定复制每周已实现净盈亏，每 4 个记录周对超过上次结算后高点的利润收取分成，剩余不足 4 周暂不结算。测算使用上方本金与分成，独立于假设收益率。阶梯手数、周内浮亏和跟单户实际强平点可能不同。</p></div>');
+  updateCopyReplay();
+  for (const [value,label] of [['all','整段实测'],['4','4 周'],['8','8 周'],['12','12 周']]) {
+    if (value === 'all' || Number(value) <= weeks.length) $('spanWeeks').add(new Option(label,value));
+  }
+  $('spanWeeks').value = span;
+  $('startLabel').hidden = all;
+  if (!all) {
+    for (let i=0;i<=weeks.length-take;i++) $('startWeek').add(new Option(weeks[i].startDate,String(i)));
+    $('startWeek').value = String(fromWeek);
+  }
+  $('spanWeeks').onchange = e => { span=e.target.value; fromWeek=0; drawHistory(p); sync(); };
+  $('startWeek').onchange = e => { fromWeek=Number(e.target.value); drawHistory(p); sync(); };
+  $('sliceDates').textContent = rows[0].startDate+' 至 '+end.endDate;
+  $('startBalance').textContent = usd(starting);
+  $('sliceNet').textContent = signed(net);
+  $('sliceRate').textContent = rate == null ? '无正期初余额' : percent(rate);
+  $('useHistory').disabled = rate == null;
+  $('useHistory').onclick = () => {
+    $('rate').value = Number(rate.toFixed(6));
+    calculate();
+    $('scenario').scrollIntoView({block:'start'});
+  };
+  const dd = p.equityMaxDrawdown;
+  const stop = p.stopout;
+  $('historyPlot').textContent = '整段实测最大净值回撤 '+usd(dd.amountUSD)+'（'+percent(dd.pct)+'，MT5 原报表）。'+
+    (stop.occurred ? '曾被强平，最早记录于 '+stop.times[0].slice(0,10)+'，共 '+stop.positions+' 笔强平成交。' : '这次实测未记录到强平成交。')+
+    ' 本段记录截至 '+p.observedEndDate+'。回撤来自零佣金回测，另扣佣金的处理没有重新模拟保证金。';
+  const relative = p.equityRelativeDrawdown;
+  const riskLine = document.createElement('p');
+  riskLine.textContent = '整段盘中最低净值 '+usd(p.minEquityRaw)+'；最大相对净值回撤 '+percent(relative.pct)+'（'+usd(relative.amountUSD)+'）。';
+  $('historyPlot').append(riskLine);
+  const samples = [starting, ...rows.map(w=>w.balanceRaw)];
+  const lo = Math.min(...samples), hi = Math.max(...samples), diff = hi-lo || 1;
+  const x = i => 72 + i / (samples.length-1) * 510;
+  const y = v => 15 + (hi-v) / diff * 136;
+  const shape = samples.map((v,i)=>(i ? 'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+  const chart = document.createElement('figure'); chart.className='ledger-plot';
+  chart.innerHTML = '<figcaption>区间账面余额（按周，未扣估算佣金）</figcaption>' +
+    '<svg viewBox="0 0 600 182" role="img" aria-label="所选区间的实际回测账面余额走势">' +
+    [hi,...(lo===hi?[]:[lo])].map(v=>`<path d="M72 ${y(v)}H582" stroke="var(--rule)"/><text x="65" y="${y(v)+5}" text-anchor="end">${Math.round(v).toLocaleString('en-US')}</text>`).join('') +
+    `<path d="${shape}" fill="none" stroke="var(--gold)" stroke-width="3"/><text x="72" y="178">期初</text><text x="582" y="178" text-anchor="end">第 ${rows.length} 周</text></svg>`;
+  $('historyPlot').append(chart);
+  const detail = document.createElement('details'), summary = document.createElement('summary');
+  summary.textContent='逐周账本（'+rows.length+' 周）'; detail.append(summary);
+  const scroll=document.createElement('div');scroll.className='table-scroll';
+  const table=document.createElement('table');
+  table.innerHTML='<thead><tr><th>周起日</th><th>周净盈亏¹</th><th>期末原报表余额</th><th>强平成交</th></tr></thead>';
+  const tbody=table.createTBody();
+  for(const w of rows) {
+    const tr=tbody.insertRow();
+    for(const v of [w.startDate,signed(w.netRaw-w.estCommission),usd(w.balanceRaw),w.stopout?'有':'—']) tr.insertCell().textContent=v;
+  }
+  scroll.append(table);detail.append(scroll);
+  const note=document.createElement('p'); note.textContent='¹ 周净盈亏已扣估算佣金。原报表余额未扣这笔估算佣金。';
+  detail.append(note);$('weekRows').replaceChildren(detail);
+}
+function showPreset() {
+  const p=data.presets.find(p => String(p.id) === preset) || data.presets[0];
+  if (!p) return;
+  preset=String(p.id);
+  $('preset').value = preset;
+  if (span !== 'all' && Number(span)>p.weekly.length) span='all';
+  $('historyStatus').textContent = '本版已核验 '+data.presets.length+'/10 个预设。当前为 '+p.name+'，初始 '+usd(p.initialUSD)+'，成交延迟 '+data.latencyMs+' 毫秒。'+
+    (p.stopout.occurred ? '该预设在这次回测中出现券商强平。' : '');
+  drawHistory(p);
+}
+const picker = $('preset');
+if (data.presets.length) {
+  picker.replaceChildren();
+  for (const p of data.presets) picker.add(new Option('P'+p.id+' · '+p.name,String(p.id)));
+  picker.onchange = () => {preset=picker.value;fromWeek=0;showPreset();sync();};
+  showPreset();
+} else {
+  preset = '';
+  picker.disabled = true;
+  picker.replaceChildren(new Option('等待本版回测核验',''));
+  $('historyStatus').textContent = '发布时，本版的独立回测结果尚在核验。上方可先测算自设情景。';
+}
+$('sharePlan').addEventListener('click',async () => {
+  if (!current) {for (const key of fields) if ($(key).getAttribute('aria-invalid')==='true') {$(key).focus();break;} return;}
+  if (!onWeb) {$('status').textContent='请从网站地址打开后分享。';return;}
+  const url=urlForShare().href;
+  if(navigator.share) {
+    try {await navigator.share({title:document.title,url});return;}
+    catch(e) {if(e.name==='AbortError') return;}
+  }
+  try {await navigator.clipboard.writeText(url);$('status').textContent='方案链接已复制。';}
+  catch {$('shareFallback').hidden=false;$('copyLink').value=url;$('copyLink').focus();$('copyLink').select();$('status').textContent='请复制上方方案链接。';}
+});
+$('closeShare').onclick = () => { $('shareFallback').hidden=true; $('status').textContent=''; $('sharePlan').focus(); };
+setView(view);
+calculate();
+
+function setupFollowLinks() {
+  let config;
+  try { config = JSON.parse($('followConfig').textContent); } catch { return; }
+  const rawUrl = typeof config?.followUrl === 'string' ? config.followUrl.trim() : '';
+  const code = typeof config?.inviteCode === 'string' ? config.inviteCode.trim() : '';
+  if (rawUrl) {
+    try {
+      const url = new URL(rawUrl);
+      if (url.protocol === 'https:' && !url.username && !url.password) {
+        $('followLink').href = url.href;
+        $('followLink').hidden = false;
+      }
+    } catch {}
+  }
+  if (code) {
+    const field = $('inviteCode');
+    field.value = code;
+    $('inviteRow').hidden = false;
+    $('copyInvite').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        $('inviteStatus').textContent = '邀请码已复制';
+      } catch {
+        field.focus();
+        field.select();
+        $('inviteStatus').textContent = '请长按或手动复制上方邀请码。';
+      }
+    });
+  }
+  $('followLinks').hidden = $('followLink').hidden && !code;
+}
+setupFollowLinks();
+</script>
+</body>
+</html>

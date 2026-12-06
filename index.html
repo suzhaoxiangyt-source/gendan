@@ -443,10 +443,12 @@ html[data-view="simple"] .minimum-metric .key {
 #inviteStatus{font-size:.9rem;color:var(--mute);margin:.65rem 0 0}
 #inviteStatus:empty{display:none}
 </style>
+<style>.strategy-links{display:flex;align-items:center;gap:1rem;margin:0 0 8px;color:var(--mute);font-size:.9rem}.strategy-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-underline-offset:3px}</style>
 </head>
 <body>
 <noscript><p class="band" style="background:#a3241a;color:#fff;margin:0">这个页面需要用浏览器打开才能计算（Safari、Chrome 等）。在微信或 QQ 里请点右上角，选「用其他应用打开」或「在浏览器打开」。</p></noscript>
 <header class="band top"><div class="wrap header-layout"><div>
+<p class="strategy-links"><strong>地板版</strong><a href="./fullcap/">全仓无地板版</a></p>
 <h1>跟单收益与亏损预估</h1>
 <p class="lead">填本金、选跟法，看历史上从每一周开始跟、几周后账户会在哪里。数字来自 74 周回测，不是收益承诺。</p>
 
@@ -733,6 +735,7 @@ $('capPre').addEventListener('click', e => { const b = e.target.closest('button'
 $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.N = +b.dataset.n; calc(); });
 $('fee').addEventListener('input', () => updateNumber('fee', validFee));
 $('pol').addEventListener('change', e => { S.pol = e.target.value; markPol(); calc(); });
+if (!hosted) document.querySelector('.strategy-links a').href = './fullcap/index.html';
 let noticeTimer;
 function notifyShare(text) {
   const notice = $('shareNotice');
