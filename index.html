@@ -443,6 +443,14 @@ html[data-view="simple"] .minimum-metric .key {
 #inviteStatus{font-size:.9rem;color:var(--mute);margin:.65rem 0 0}
 #inviteStatus:empty{display:none}
 </style>
+<style>
+.floor-picker { margin-top:1rem; max-width:28rem; }
+.floor-picker label { display:block; margin-bottom:.35rem; font-size:.94rem; font-weight:700; }
+.floor-picker > div { position:relative; }
+.floor-picker select { width:100%; min-height:46px; padding:.55rem 2.4rem .55rem .75rem; border:1px solid var(--rule); border-radius:9px; background:var(--bg); color:var(--ink); font:inherit; cursor:pointer; appearance:none; }
+.floor-picker > div::after { content:""; position:absolute; right:1rem; top:50%; width:.5rem; height:.5rem; border:solid var(--mute); border-width:0 2px 2px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none; }
+.floor-picker select:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+</style>
 <style>.strategy-links{display:flex;align-items:center;gap:1rem;margin:0 0 8px;color:var(--mute);font-size:.9rem}.strategy-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-underline-offset:3px}</style>
 </head>
 <body>
@@ -450,8 +458,23 @@ html[data-view="simple"] .minimum-metric .key {
 <header class="band top"><div class="wrap header-layout"><div>
 <p class="strategy-links"><strong>地板版</strong><a href="./fullcap/">全仓无地板版</a></p>
 <h1>跟单收益与亏损预估</h1>
-<p class="lead">填本金、选跟法，看历史上从每一周开始跟、几周后账户会在哪里。数字来自 74 周回测，不是收益承诺。</p>
+<p class="lead">当前测算采用 P0 主力的 74 周回测。美分账户每周将本金归回到 200 美元等值，再按你填写的本金换算。回测不代表未来收益。</p>
 
+<div class="floor-picker"><label for="floorPreset">地板版回测预设</label>
+  <div><select id="floorPreset">
+    <optgroup label="按周重测"><option value="weekly" selected>P0 主力 · 74 周跟单测算</option></optgroup>
+    <optgroup label="v1.8.33 地板版 · 连续回测"><option value="0">P0 主力</option>
+<option value="1">P1 F40 最终版</option>
+<option value="2">P2 L03 全周 (次日恢复)</option>
+<option value="3">P3 主力30%</option>
+<option value="4">P4 主力0.08锁500</option>
+<option value="5">P5 主力地板30%</option>
+<option value="6">P6 L04全周20点收口(次日恢复)</option>
+<option value="7">P7 L04全周20点收口(本周停)</option>
+<option value="8">P8 L06全周20点收口·20%止损</option>
+<option value="9">P9 主力·周一二接力</option></optgroup>
+  </select></div>
+</div>
 <div id="viewSwitch" role="group" aria-label="选择预估视图">
   <button type="button" data-view="simple" aria-pressed="true">简易版</button>
   <button type="button" data-view="pro" aria-pressed="false">专业版</button>
@@ -548,7 +571,7 @@ html[data-view="simple"] .minimum-metric .key {
 
 <section class="band pro-only" style="padding-top:0"><div class="wrap">
   <h2>这些数字怎么来的</h2><ul>
-    <li>EA 现行版本在真实逐笔报价上回测，按 500 毫秒成交延迟，2025-07-07 起共 74 个交易周（到 2026-12-03）。</li>
+    <li>本页使用与 v1.8.33 P0 主力交易逻辑等价的研究版，按真实逐笔报价和 500 毫秒成交延迟回测。美分账户每周归回至 200 美元等值。样本从 2025-07-07 起共 74 个交易周，最后一周截至 2026-12-03。</li>
     <li>把 74 周里的每一周都当一次开始日、连着跟 N 周，得到 75−N 种结果；「偏差」「偏好」是其中第 10% 和第 90% 的位置。</li>
     <li>利润分成每 4 周结一次，按高水位收：本次结算净值超过上次结算后高点的部分乘以分成比例，从账户扣除。</li>
     <li>每周收益按当时余额复利推算。EA 按资金档位调手数，实际增长会比这里慢一些。最长只算 12 周：再长起点太少，复利数字会失真。</li>
@@ -839,6 +862,22 @@ function setupFollowLinks() {
   $('followLinks').hidden = $('followLink').hidden && !code;
 }
 setupFollowLinks();
+const floorPreset = $('floorPreset');
+floorPreset.addEventListener('change', () => {
+  const preset = floorPreset.value;
+  if (!/^[0-9]$/.test(preset)) return;
+  const url = new URL(hosted ? './floor/' : './floor/index.html', location.href);
+  url.searchParams.set('preset', preset);
+  const cap = $('cap').valueAsNumber;
+  const fee = $('fee').valueAsNumber;
+  if (validCap(cap)) url.searchParams.set('cap', cap);
+  if (validFee(fee)) url.searchParams.set('fee', fee);
+  if (['simple', 'pro'].includes(S.view)) url.searchParams.set('view', S.view);
+  if ([4, 8, 12].includes(S.N)) url.searchParams.set('weeks', S.N);
+  if (['ramp', 'six', 'one'].includes(S.pol)) url.searchParams.set('pol', S.pol);
+  floorPreset.value = 'weekly';
+  location.assign(url.href);
+});
 calc();
 }
 </script>
