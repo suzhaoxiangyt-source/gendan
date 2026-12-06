@@ -208,7 +208,7 @@ select { width:100%; padding:.6rem 2rem .6rem .8rem; }
       <h2 id="mechanismTitle">资金与风控</h2>
       <dl class="notes">
         <div><dt>按输入本金定档</dt><dd id="tierExample"></dd></div>
-        <div><dt>全仓定档</dt><dd>资金档位以当前账户内的余额为依据。不同预设使用各自的交易规则，资金档位本身不限制亏损。</dd></div>
+        <div><dt>全仓定档</dt><dd>资金档位以当前账户内的余额为依据。EA 默认 P0 主力。旧预设名称中可能带有“地板”或百分比；本版的净值地板恒关，预设与手数档仍会影响实际持仓。</dd></div>
         <div><dt>无地板风险</dt><dd>本版关闭净值地板、灾难止损、日亏止损、单方向熔断、整体止损及整篮硬止损。各预设仍按其规则执行止盈、盈利锁、时段和收口，可用保证金检查仍生效。强平取决于持仓、市场价格和券商的保证金规则。测算余额低于零时，负数表示资金缺口，实际负余额处理取决于券商。</dd></div>
         <div><dt>回测口径</dt><dd>每组预设单独统计。历史成交、周末余额和回撤描述对应的测试区间，无法给出未来的收益或强平概率。</dd></div>
       </dl>
@@ -232,7 +232,7 @@ select { width:100%; padding:.6rem 2rem .6rem .8rem; }
   </div>
 </section>
 
-  <script id="historyData" type="application/json">{"version":"1.8.35","initialUSD":2000.0,"latencyMs":500,"period":{"from":"2025-07-01","toExclusive":"2026-11-07"},"presets":[]}</script>
+  <script id="historyData" type="application/json">{"version":"1.8.35","initialUSD":2000.0,"latencyMs":500,"period":{"from":"2025-07-01","toExclusive":"2026-11-07"},"presets":[{"id":4,"name":"主力 0.08 锁 500","initialUSD":2000.0,"netRaw":-2038.48,"estCommission":107.66,"netAfterCommission":-2146.14,"equityMaxDrawdown":{"amountUSD":2555.39,"pct":101.53},"equityRelativeDrawdown":{"amountUSD":2555.39,"pct":101.53},"minEquityRaw":-38.48,"stopout":{"occurred":true,"positions":3,"times":["2025-09-08T14:55:00"],"endedTest":true,"firstWeek":11},"firstDealDate":"2025-07-07","lastDealDate":"2025-09-08","observedEndDate":"2025-09-08","period":{"from":"2025-07-01","toExclusive":"2026-11-07"},"weekly":[{"week":1,"startDate":"2025-07-01","endDate":"2025-07-06","dealCount":0,"netRaw":0.0,"estCommission":0.0,"balanceRaw":2000.0,"balanceAfterCommission":2000.0,"stopout":false},{"week":2,"startDate":"2025-07-07","endDate":"2025-07-13","dealCount":44,"netRaw":283.5,"estCommission":12.32,"balanceRaw":2283.5,"balanceAfterCommission":2271.18,"stopout":false},{"week":3,"startDate":"2025-07-14","endDate":"2025-07-20","dealCount":32,"netRaw":148.23,"estCommission":9.52,"balanceRaw":2431.73,"balanceAfterCommission":2409.89,"stopout":false},{"week":4,"startDate":"2025-07-21","endDate":"2025-07-27","dealCount":42,"netRaw":-626.81,"estCommission":12.32,"balanceRaw":1804.92,"balanceAfterCommission":1770.76,"stopout":false},{"week":5,"startDate":"2025-07-28","endDate":"2025-08-03","dealCount":30,"netRaw":91.26,"estCommission":8.96,"balanceRaw":1896.18,"balanceAfterCommission":1853.06,"stopout":false},{"week":6,"startDate":"2025-08-04","endDate":"2025-08-10","dealCount":42,"netRaw":298.11,"estCommission":11.9,"balanceRaw":2194.29,"balanceAfterCommission":2139.27,"stopout":false},{"week":7,"startDate":"2025-08-11","endDate":"2025-08-17","dealCount":46,"netRaw":-482.39,"estCommission":13.44,"balanceRaw":1711.9,"balanceAfterCommission":1643.44,"stopout":false},{"week":8,"startDate":"2025-08-18","endDate":"2025-08-24","dealCount":30,"netRaw":141.13,"estCommission":8.54,"balanceRaw":1853.03,"balanceAfterCommission":1776.03,"stopout":false},{"week":9,"startDate":"2025-08-25","endDate":"2025-08-31","dealCount":28,"netRaw":170.55,"estCommission":7.84,"balanceRaw":2023.58,"balanceAfterCommission":1938.74,"stopout":false},{"week":10,"startDate":"2025-09-01","endDate":"2025-09-07","dealCount":46,"netRaw":325.15,"estCommission":12.88,"balanceRaw":2348.73,"balanceAfterCommission":2251.01,"stopout":false},{"week":11,"startDate":"2025-09-08","endDate":"2025-09-08","dealCount":30,"netRaw":-2387.21,"estCommission":9.94,"balanceRaw":-38.48,"balanceAfterCommission":-146.14,"stopout":true}]}]}</script>
   <script>const $ = id => document.getElementById(id);
 const data = JSON.parse($('historyData').textContent);
 const params = new URLSearchParams(location.search);
@@ -456,12 +456,19 @@ function showPreset() {
   preset=String(p.id);
   $('preset').value = preset;
   if (span !== 'all' && Number(span)>p.weekly.length) span='all';
-  $('historyStatus').textContent = '本版已核验 '+data.presets.length+'/10 个预设。当前为 '+p.name+'，初始 '+usd(p.initialUSD)+'，成交延迟 '+data.latencyMs+' 毫秒。'+
+  $('historyStatus').textContent = '本版已核验 '+data.presets.length+'/10 个预设，EA 默认预设为 P0 主力。当前查看 '+p.name+'，初始 '+usd(p.initialUSD)+'，成交延迟 '+data.latencyMs+' 毫秒。'+
     (p.stopout.occurred ? '该预设在这次回测中出现券商强平。' : '');
   drawHistory(p);
 }
 const picker = $('preset');
 if (data.presets.length) {
+  // A shared hypothetical scenario stays at the top when no preset was selected.
+  if (!linked || params.has('preset')) {
+    $('scenario').before($('history'));
+    const jump = document.querySelector('.header-tools a');
+    jump.href = '#scenario';
+    jump.textContent = '测算单期盈亏';
+  }
   picker.replaceChildren();
   for (const p of data.presets) picker.add(new Option('P'+p.id+' · '+p.name,String(p.id)));
   picker.onchange = () => {preset=picker.value;fromWeek=0;showPreset();sync();};
